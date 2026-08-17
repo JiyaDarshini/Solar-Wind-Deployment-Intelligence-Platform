@@ -146,14 +146,20 @@ Frontend runs at http://localhost:5173 (default Vite port).
 API Reference
 Auth & Users (Milestone 1)
 Method	Path
-POST	/api/v1/auth/register
-POST	/api/v1/auth/login
-GET	/api/v1/users/me
+POST	/api/auth/register
+POST	/api/auth/login
+POST	/api/auth/refresh
+GET	/api/auth/me
+GET	/api/auth/oauth/google/login
+GET	/api/users/me (PATCH)
 Projects & Sites (Milestone 1)
 Method	Path
-POST	/api/v1/projects
-POST	/api/v1/sites
-GET	/api/v1/sites/compare
+POST	/api/projects/
+GET	/api/projects/
+POST	/api/projects/{project_id}/sites/
+GET	/api/sites/{site_id}
+POST	/api/sites/{site_id}/enrich-environmental-data
+POST	/api/sites/compare
 Environmental Intelligence (Milestone 2)
 Method	Path	Purpose
 POST	/api/v1/environmental/profile	Weather/climate + terrain profile for a site
@@ -163,9 +169,40 @@ POST	/api/v1/wind/predict	Wind Potential Prediction Engine
 POST	/api/v1/reports/generate/{site_id}	Full resource assessment report (env + solar + wind)
 GET	/api/v1/reports/{site_id}	Fetch a saved report
 GET	/api/v1/reports/	List recent reports
+Site Intelligence & Optimization (Milestone 3)
+Method	Path	Purpose
+POST	/api/v1/suitability/assess	Multi-factor site suitability scoring
+POST	/api/v1/forecasting/forecast	Energy production forecasting
+POST	/api/v1/optimization/optimize	Deployment optimization (capacity, tech mix)
+GET	/api/v1/dashboard/rank-sites	Ranked site recommendations
+Notifications & Alerts (Milestone 4)
+Method	Path	Purpose
+POST	/api/v1/notifications/	Create a notification
+GET	/api/v1/notifications/user/{user_id}	List a user's notifications
+PATCH	/api/v1/notifications/{notification_id}	Mark read/unread
+DELETE	/api/v1/notifications/{notification_id}	Delete a notification
+POST	/api/v1/notifications/check-thresholds	Raise weather/environmental-risk alerts from live metrics
+Reports & Export (Milestone 4)
+Method	Path	Purpose
+GET	/api/v1/exports/site-assessment/{site_id}?format=pdf|excel	Site assessment report
+GET	/api/v1/exports/solar-report/{site_id}?format=pdf|excel	Solar potential report
+GET	/api/v1/exports/wind-report/{site_id}?format=pdf|excel	Wind potential report
+GET	/api/v1/exports/feasibility-report/{site_id}?format=pdf|excel	Feasibility report
+GET	/api/v1/exports/investment-report/{site_id}?format=pdf|excel	Investment report (forecast + optimization)
+
+Full interactive documentation for every endpoint above is always available at /docs once the backend is running.
+
 Roadmap
 Milestone	Weeks	Focus
 ✅ Milestone 1	1–2	Project initialization, auth, RBAC, project/site management
 ✅ Milestone 2	3–4	Environmental intelligence, GIS processing, solar & wind prediction
-⬜ Milestone 3	5–6	Site suitability engine, deployment optimization, forecasting, investment recommendations, dashboards
-⬜ Milestone 4	7–8	Executive dashboards, reports & GIS visualization, testing, Docker/cloud deployment
+✅ Milestone 3	5–6	Site suitability engine, deployment optimization, forecasting, investment recommendations, dashboards
+✅ Milestone 4	7–8	Codebase unification, notifications & alerts, reports & export, unified deployment, CI test suite
+
+Milestone 4 changes
+- Unified the previously separate `backend/app/` (auth/RBAC) and `app/` (environmental/ML engines) codebases into a single `app/` package. `backend/` has been removed; `app/auth/` now holds the migrated auth models, schemas, security, OAuth2, and routers.
+- Added the Notification & Alert System (`app/services/notification_service.py`, `app/api/routes/notifications.py`) - MongoDB-backed, with threshold-based weather/environmental-risk alerts.
+- Added the Reports & Export System (`app/services/export_service.py`, `app/api/routes/exports.py`) - PDF (ReportLab) and Excel (openpyxl) downloads for every report type in the spec.
+- Added a single unified entrypoint at `app/main.py` (run with `uvicorn app.main:app --reload`) that wires every router from Milestones 1-4 together.
+- Added a root `Dockerfile` and updated `docker-compose.yml` to run Postgres+PostGIS (`db`), MongoDB (`mongo`), Redis (`redis`), backend, and frontend together with `docker compose up`.
+- Added a `tests/` pytest suite (health, auth, projects/sites, solar/wind/suitability, notifications, exports) and a GitHub Actions CI workflow (`.github/workflows/ci.yml`) that runs it against real Postgres/Mongo/Redis service containers.

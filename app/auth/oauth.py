@@ -1,6 +1,12 @@
+"""
+Migrated from backend/app/oauth.py during the Milestone 4 codebase
+unification. Import path changed from `app.config` -> `app.core.config`.
+"""
 from authlib.integrations.starlette_client import OAuth
 
-from app.config import settings
+from app.core.config import get_settings
+
+settings = get_settings()
 
 oauth = OAuth()
 

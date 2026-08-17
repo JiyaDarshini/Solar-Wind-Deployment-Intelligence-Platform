@@ -1,5 +1,11 @@
 """
-Environmental Data Collection Engine (Milestone 1 scope).
+Environmental Data Collection Engine (Milestone 1 scope - site enrichment).
+
+Migrated from backend/app/services/environmental_data.py during the
+Milestone 4 codebase unification. Now reads settings via
+app.core.config.get_settings() and uses NASA_POWER_CLIMATOLOGY_BASE_URL
+(kept distinct from the Milestone 2 NASA_POWER_BASE_URL, which points at
+a different NASA POWER endpoint used by app/services/environmental_service.py).
 
 Integrates external datasets identified in the spec:
 - NASA POWER API        -> solar irradiance, temperature, rainfall (climatology)
@@ -7,16 +13,17 @@ Integrates external datasets identified in the spec:
                             since Global Wind Atlas has no public REST API)
 - OpenStreetMap Overpass -> nearby infrastructure (roads, substations, transmission lines)
 
-Full prediction/scoring models (solar/wind potential engines, site suitability, etc.)
-are out of scope for Milestone 1 and are implemented in later milestones. This module
-only fetches and caches the raw environmental snapshot used to seed those engines.
+All calls include graceful fallback behavior: failures are collected into
+`_partial_errors` instead of raising, so a site's environmental enrichment
+never hard-fails the API just because one upstream source is unavailable.
 """
-
 from typing import Optional
 
 import httpx
 
-from app.config import settings
+from app.core.config import get_settings
+
+settings = get_settings()
 
 
 class EnvironmentalDataError(Exception):
@@ -37,7 +44,7 @@ async def fetch_nasa_power_climatology(latitude: float, longitude: float) -> dic
     }
     async with httpx.AsyncClient(timeout=20.0) as client:
         try:
-            resp = await client.get(settings.NASA_POWER_BASE_URL, params=params)
+            resp = await client.get(settings.NASA_POWER_CLIMATOLOGY_BASE_URL, params=params)
             resp.raise_for_status()
         except httpx.HTTPError as exc:
             raise EnvironmentalDataError(f"NASA POWER request failed: {exc}") from exc

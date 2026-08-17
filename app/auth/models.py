@@ -1,3 +1,7 @@
+"""
+Migrated from backend/app/models.py during the Milestone 4 codebase
+unification. Import path changed from `app.database` -> `app.core.database`.
+"""
 import enum
 import uuid
 from datetime import datetime
@@ -16,7 +20,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 
-from app.database import Base
+from app.core.database import Base
 
 
 def gen_uuid():

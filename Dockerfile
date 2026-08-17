@@ -2,14 +2,20 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
+# System deps for psycopg2, geoalchemy2/geopandas/shapely/rasterio (GDAL/GEOS/PROJ)
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc libpq-dev \
+    gcc \
+    libpq-dev \
+    gdal-bin \
+    libgdal-dev \
+    libgeos-dev \
+    libproj-dev \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY . .
+COPY app/ ./app/
 
 EXPOSE 8000
 
