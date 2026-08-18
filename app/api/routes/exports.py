@@ -2,8 +2,8 @@
 API routes for Module 13: Reports & Export System.
 
 Runs the relevant Milestone 2/3 engine(s) for a site, then hands the
-result to app.services.export_service to build a downloadable PDF or
-Excel file.
+result to app.services.export_service to build a PDF or Excel file,
+streamed straight back as bytes (no temp files on disk).
 
 Mount in main.py with:
     app.include_router(exports_router, prefix="/api/v1/exports", tags=["exports"])
@@ -11,7 +11,7 @@ Mount in main.py with:
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 
 from app.models.environmental import SiteLocation, SolarPredictionRequest, WindPredictionRequest
 from app.models.suitability import EnergyForecastRequest, SuitabilityFactorsInput
@@ -27,6 +27,22 @@ from app.services.wind_prediction_service import get_wind_prediction_service
 router = APIRouter()
 
 ExportFormat = Literal["pdf", "excel"]
+
+_MEDIA_TYPES = {
+    "pdf": "application/pdf",
+    "excel": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+}
+_EXTENSIONS = {"pdf": "pdf", "excel": "xlsx"}
+
+
+def _file_response(content: bytes, filename_stem: str, format: ExportFormat) -> Response:
+    extension = _EXTENSIONS[format]
+    filename = f"{filename_stem}.{extension}"
+    return Response(
+        content=content,
+        media_type=_MEDIA_TYPES[format],
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 async def _build_resource_assessment_report(site_id: str, latitude: float, longitude: float):
@@ -60,12 +76,10 @@ async def export_site_assessment_report(
 
     export_service = get_export_service()
     if format == "pdf":
-        path = export_service.build_site_assessment_pdf(report)
-        media_type = "application/pdf"
+        content = export_service.export_site_assessment_pdf(report)
     else:
-        path = export_service.build_site_assessment_excel(report)
-        media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    return FileResponse(path, media_type=media_type, filename=path.split("/")[-1])
+        content = export_service.export_site_assessment_excel(report)
+    return _file_response(content, f"site_assessment_{site_id}", format)
 
 
 @router.get("/solar-report/{site_id}")
@@ -80,12 +94,10 @@ async def export_solar_report(
 
     export_service = get_export_service()
     if format == "pdf":
-        path = export_service.build_solar_report_pdf(report)
-        media_type = "application/pdf"
+        content = export_service.export_solar_report_pdf(report)
     else:
-        path = export_service.build_solar_report_excel(report)
-        media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    return FileResponse(path, media_type=media_type, filename=path.split("/")[-1])
+        content = export_service.export_solar_report_excel(report)
+    return _file_response(content, f"solar_report_{site_id}", format)
 
 
 @router.get("/wind-report/{site_id}")
@@ -100,12 +112,10 @@ async def export_wind_report(
 
     export_service = get_export_service()
     if format == "pdf":
-        path = export_service.build_wind_report_pdf(report)
-        media_type = "application/pdf"
+        content = export_service.export_wind_report_pdf(report)
     else:
-        path = export_service.build_wind_report_excel(report)
-        media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    return FileResponse(path, media_type=media_type, filename=path.split("/")[-1])
+        content = export_service.export_wind_report_excel(report)
+    return _file_response(content, f"wind_report_{site_id}", format)
 
 
 @router.get("/feasibility-report/{site_id}")
@@ -129,12 +139,10 @@ async def export_feasibility_report(
 
     export_service = get_export_service()
     if format == "pdf":
-        path = export_service.build_feasibility_report_pdf(assessment)
-        media_type = "application/pdf"
+        content = export_service.export_feasibility_report_pdf(assessment)
     else:
-        path = export_service.build_feasibility_report_excel(assessment)
-        media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    return FileResponse(path, media_type=media_type, filename=path.split("/")[-1])
+        content = export_service.export_feasibility_report_excel(assessment)
+    return _file_response(content, f"feasibility_report_{site_id}", format)
 
 
 @router.get("/investment-report/{site_id}")
@@ -178,9 +186,7 @@ async def export_investment_report(
 
     export_service = get_export_service()
     if format == "pdf":
-        path = export_service.build_investment_report_pdf(site_id, forecast, optimization)
-        media_type = "application/pdf"
+        content = export_service.export_investment_report_pdf(site_id, forecast, optimization)
     else:
-        path = export_service.build_investment_report_excel(site_id, forecast, optimization)
-        media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    return FileResponse(path, media_type=media_type, filename=path.split("/")[-1])
+        content = export_service.export_investment_report_excel(site_id, forecast, optimization)
+    return _file_response(content, f"investment_report_{site_id}", format)
