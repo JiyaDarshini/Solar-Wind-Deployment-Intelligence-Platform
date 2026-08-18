@@ -1,10 +1,16 @@
+"""
+Migrated from backend/app/security.py during the Milestone 4 codebase
+unification. Import path changed from `app.config` -> `app.core.config`.
+"""
 from datetime import datetime, timedelta
 from typing import Optional
 
 from jose import jwt, JWTError
 from passlib.context import CryptContext
 
-from app.config import settings
+from app.core.config import get_settings
+
+settings = get_settings()
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 

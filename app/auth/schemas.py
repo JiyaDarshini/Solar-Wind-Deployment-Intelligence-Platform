@@ -1,9 +1,13 @@
+"""
+Migrated from backend/app/schemas.py during the Milestone 4 codebase
+unification. Import path changed from `app.models` -> `app.auth.models`.
+"""
 from datetime import datetime
 from typing import Optional
 
 from pydantic import BaseModel, EmailStr, Field
 
-from app.models import UserRole, LandOwnership
+from app.auth.models import UserRole, LandOwnership
 
 
 # ---------- Auth ----------

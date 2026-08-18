@@ -1,6 +1,9 @@
 version: "3.9"
 
 services:
+  # Primary database - PostgreSQL + PostGIS. Kept the "db" service name from
+  # Milestone 1 (rather than renaming to "postgres") so DATABASE_URL below
+  # and any existing local .env files don't need to change.
   db:
     image: postgis/postgis:15-3.4
     restart: unless-stopped
@@ -18,20 +21,55 @@ services:
       timeout: 5s
       retries: 5
 
+  # Secondary database - MongoDB (notifications, resource assessment
+  # reports). Added in Milestone 4 so the whole stack runs with one
+  # `docker compose up`.
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - swdi_mongodata:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Cache / broker for environmental data caching.
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   backend:
-    build: ./backend
+    build: .
     restart: unless-stopped
     env_file:
-      - ./backend/.env
+      - ./.env
     environment:
       DATABASE_URL: postgresql://swdi_user:swdi_password@db:5432/swdi_db
+      MONGO_URI: mongodb://mongo:27017
+      REDIS_URL: redis://redis:6379/0
+      FRONTEND_URL: http://localhost:3000
     ports:
       - "8000:8000"
     depends_on:
       db:
         condition: service_healthy
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     volumes:
-      - ./backend:/app
+      - ./app:/app/app
 
   frontend:
     build: ./frontend
@@ -45,3 +83,4 @@ services:
 
 volumes:
   swdi_pgdata:
+  swdi_mongodata:

@@ -1,22 +1,27 @@
+"""
+Migrated from backend/app/routers/auth.py during the Milestone 4 codebase
+unification. Import paths updated to the app.auth.* / app.core.* layout.
+"""
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
-from app.database import get_db
-from app import models, schemas
-from app.security import (
+from app.core.database import get_db
+from app.auth import models, schemas
+from app.auth.security import (
     hash_password,
     verify_password,
     create_access_token,
     create_refresh_token,
     decode_token,
 )
-from app.dependencies import get_current_user
-from app.config import settings
-from app.oauth import oauth
+from app.auth.dependencies import get_current_user
+from app.core.config import get_settings
+from app.auth.oauth import oauth
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
+settings = get_settings()
 
 
 @router.post("/register", response_model=schemas.UserOut, status_code=status.HTTP_201_CREATED)

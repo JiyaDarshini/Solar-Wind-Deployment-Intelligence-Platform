@@ -1,9 +1,13 @@
+"""
+Migrated from backend/app/routers/projects.py during the Milestone 4
+codebase unification.
+"""
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.database import get_db
-from app import models, schemas
-from app.dependencies import get_current_user, require_roles
+from app.core.database import get_db
+from app.auth import models, schemas
+from app.auth.dependencies import get_current_user, require_roles
 
 router = APIRouter(prefix="/api/projects", tags=["Projects"])
 

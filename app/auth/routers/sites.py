@@ -1,12 +1,17 @@
+"""
+Migrated from backend/app/routers/sites.py during the Milestone 4 codebase
+unification. Now pulls environmental_data from app.services (shared
+services package) instead of backend/app/services.
+"""
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from geoalchemy2.shape import from_shape
 from shapely.geometry import Point
 
-from app.database import get_db
-from app import models, schemas
-from app.dependencies import get_current_user, require_roles
-from app.routers.projects import _get_owned_project_or_404, MANAGE_ROLES
+from app.core.database import get_db
+from app.auth import models, schemas
+from app.auth.dependencies import get_current_user, require_roles
+from app.auth.routers.projects import _get_owned_project_or_404, MANAGE_ROLES
 from app.services import environmental_data
 
 router = APIRouter(prefix="/api/projects/{project_id}/sites", tags=["Sites"])
